@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>名额预留</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #f5f3ee; --surface: #ffffff; --surface2: #f0ede6; --border: #e2ddd4;
+    --text: #1a1815; --muted: #7a7167; --accent: #2d5be3; --accent-light: #e8edfb;
+    --green: #1a7a4a; --green-light: #e6f4ec; --red: #c0392b; --red-light: #fdf0ee;
+    --amber: #b35c00; --amber-light: #fef3e2; --sans: 'Sora', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+  header { background: var(--text); color: #fff; padding: 0 1.2rem; display: flex; align-items: center; justify-content: space-between; height: 54px; position: sticky; top: 0; z-index: 50; gap: 10px; }
+  .logo { font-size: 15px; font-weight: 600; }
+  .logo span { color: #a0b4f8; font-weight: 400; }
+  .hdr-right { display: flex; align-items: center; gap: 10px; font-size: 11px; color: rgba(255,255,255,.6); }
+  main { max-width: 760px; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
+  h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 1.4rem 0 .6rem; }
+  .btn { font-family: var(--sans); font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 7px; cursor: pointer; border: 1px solid transparent; white-space: nowrap; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #2149c7; }
+  .btn-primary:disabled { opacity: .5; cursor: default; }
+  .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
+  .btn-light { background: rgba(255,255,255,.12); color: #fff; padding: 5px 10px; font-size: 12px; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  input, textarea { font-family: var(--sans); font-size: 14px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--text); width: 100%; outline: none; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .card-title { font-size: 14px; font-weight: 600; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .variant { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .card-title + .variant { border-top: none; }
+  .v-main { min-width: 0; flex: 1 1 200px; }
+  .v-name { font-size: 13px; font-weight: 500; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 8px; background: var(--accent-light); color: var(--accent); margin-left: 4px; }
+  .v-slots { font-size: 12px; margin-top: 3px; }
+  .open { color: var(--green); font-weight: 600; }
+  .low { color: var(--amber); font-weight: 600; }
+  .full { color: var(--muted); font-weight: 600; }
+  .req { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 11px 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .req:first-child { border-top: none; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 10px; }
+  .b-pending { background: var(--amber-light); color: var(--amber); }
+  .b-hold { background: var(--green-light); color: var(--green); }
+  .b-ordered { background: var(--accent-light); color: var(--accent); }
+  .b-rejected { background: var(--red-light); color: var(--red); }
+  .b-cancelled { background: var(--surface2); color: var(--muted); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .empty { padding: 26px 14px; text-align: center; color: var(--muted); font-size: 13px; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+  .overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 400px; padding: 18px; }
+  .modal h3 { font-size: 16px; margin-bottom: 4px; }
+  .field { margin-top: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 4px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; z-index: 200; max-width: 90vw; }
+  .toast.err { background: var(--red); }
+  .toast.hidden { display: none; }
+  #err { margin-top: 10px; font-size: 12px; color: var(--red); min-height: 14px; }
+  a.lnk { color: var(--muted); text-decoration: none; font-size: 12px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">名额预留 <span id="who"></span></div>
+  <div class="hdr-right"><span id="updated"></span><button class="btn btn-light" id="refresh-btn" onclick="loadData(true)">刷新</button></div>
+</header>
+<main id="main"><div class="empty">加载中…</div></main>
+
+<div class="overlay hidden" id="reserve-modal">
+  <div class="modal">
+    <h3>预留名额</h3>
+    <div id="rm-info" class="muted" style="line-height:1.5"></div>
+    <div class="field">
+      <label for="rm-qty">要几个名额？ <span id="rm-max" class="muted"></span></label>
+      <input id="rm-qty" type="number" min="1" step="1" value="1"/>
+    </div>
+    <div class="field">
+      <label for="rm-note">备注（选填）</label>
+      <textarea id="rm-note" rows="2" maxlength="300" placeholder="例如：买家 ID，或预计什么时候送"></textarea>
+    </div>
+    <div id="err"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+      <button class="btn btn-outline" onclick="closeReserve()">取消</button>
+      <button class="btn btn-primary" id="rm-submit" onclick="submitReserve()">送出申请</button>
+    </div>
+    <div class="muted" style="margin-top:10px">名额会马上帮你保留，等 Ting 确认后才正式算你的。</div>
+  </div>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://ugqxjllupahpgyiierqt.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVncXhqbGx1cGFocGd5aWllcnF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0ODE0ODMsImV4cCI6MjA5NTA1NzQ4M30.1V9loHRvwQ8jj7f20aXUWSzRftTPdHrPvNu4D__5F2Q';
+const TOKEN = new URLSearchParams(location.search).get('k') || '';
+let DATA = null;
+let reserveTarget = null;
+let busy = false;
+let search = '';
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function $(id) { return document.getElementById(id); }
+
+async function rpc(name, args) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: {'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json'},
+    body: JSON.stringify(args)
+  });
+  if (!res.ok) throw new Error('rpc ' + name + ' ' + res.status);
+  return res.json();
+}
+
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg; t.className = 'toast' + (isErr ? ' err' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = 'toast hidden'; }, 3500);
+}
+
+async function loadData(manual) {
+  if (!TOKEN) { showBad('这个链接不完整，请向 Ting 重新索取链接。'); return; }
+  const btn = $('refresh-btn');
+  if (manual) btn.textContent = '…';
+  try {
+    const d = await rpc('portal_get', {p_token: TOKEN});
+    if (!d || d.ok !== true) { showBad('这个链接目前无法使用，请向 Ting 索取新的链接。'); return; }
+    DATA = d;
+    $('who').textContent = d.broker ? '· ' + d.broker : '';
+    $('updated').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', {hour: 'numeric', minute: '2-digit'});
+    render();
+  } catch (e) {
+    if (!DATA) $('main').innerHTML = '<div class="empty">加载失败，请检查网络后按「刷新」。</div>';
+    else if (manual) toast('刷新失败，请检查网络', true);
+  } finally {
+    btn.textContent = '刷新';
+  }
+}
+
+function showBad(msg) {
+  DATA = null;
+  $('main').innerHTML = '<div class="empty" style="margin-top:40px">' + esc(msg) + '</div>';
+}
+
+// Pending / Rejected / Cancelled: one line per request. Confirmed / Ordered: one line per slot (each has its own dates).
+function buildRows(list) {
+  const rows = []; const g = {};
+  (list || []).forEach(r => {
+    if (r.status === 'Hold' || r.status === 'Ordered') { rows.push({...r, items: [r]}); return; }
+    const key = (r.requestId || r.id) + '|' + r.status;
+    if (!g[key]) { g[key] = {...r, items: []}; rows.push(g[key]); }
+    g[key].items.push(r);
+  });
+  const order = {Pending: 0, Hold: 1, Ordered: 2, Rejected: 3, Cancelled: 4};
+  return rows.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (b.createdAt || '').localeCompare(a.createdAt || ''));
+}
+
+function md(s) {
+  if (!s) return '';
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return parseInt(m[2], 10) + '/' + parseInt(m[3], 10);
+  const d = new Date(s);
+  return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate();
+}
+
+// the four times of a slot: reserved -> approved -> planned order day -> ordered
+function timeline(r) {
+  const t = [];
+  const reserved = md(r.createdAt || r.date);
+  if (reserved) t.push('预留 ' + reserved);
+  if (r.status === 'Hold' || r.status === 'Ordered') {
+    if (md(r.confirmedAt)) t.push('同意 ' + md(r.confirmedAt));
+    if (md(r.scheduledOrderDate)) t.push('预计 ' + md(r.scheduledOrderDate) + ' 下单');
+    else if (r.status === 'Hold') t.push('下单日期待安排');
+    if (r.status === 'Ordered') t.push(md(r.orderedDate) ? '已下单 ' + md(r.orderedDate) : '已下单');
+  }
+  return t.join(' · ');
+}
+
+function statusBadge(r) {
+  if (r.status === 'Pending') return '<span class="badge b-pending">⏳ 等待 Ting 确认</span>';
+  if (r.status === 'Hold') return '<span class="badge b-hold">✅ 已确认，可以去送</span>';
+  if (r.status === 'Ordered') return '<span class="badge b-ordered">📦 已下单</span>';
+  if (r.status === 'Rejected') return '<span class="badge b-rejected">✕ 已拒绝</span>';
+  return '<span class="badge b-cancelled">已取消</span>';
+}
+
+function render() {
+  if (!DATA) return;
+  const rows = buildRows(DATA.requests);
+  let html = '<h2>我的申请</h2>';
+  if (!rows.length) html += '<div class="card"><div class="empty">目前没有申请。请在下方选产品，按「预留」。</div></div>';
+  else {
+    html += '<div class="card">' + rows.map(g => {
+      const multi = g.items.length > 1 ? g.items.length + ' 个名额 · ' : '1 个名额 · ';
+      return `<div class="req"><div style="min-width:0;flex:1 1 220px">
+        <div style="font-size:13px;font-weight:500">${esc(g.productName || '—')} — ${esc(g.variantName || '—')}${g.platform ? `<span class="chip">${esc(g.platform)}</span>` : ''}</div>
+        <div class="muted" style="margin-top:2px">${multi}${esc(timeline(g))}${g.note ? ' · “' + esc(g.note) + '”' : ''}</div>
+        <div style="margin-top:6px">${statusBadge(g)}</div>
+        ${g.status === 'Rejected' && g.rejectReason ? `<div class="muted" style="margin-top:4px">原因：${esc(g.rejectReason)}</div>` : ''}
+      </div>
+      ${g.status === 'Pending' && g.requestId ? `<button class="btn btn-outline btn-sm" data-rid="${esc(g.requestId)}" onclick="cancelRequest(this.dataset.rid)">取消申请</button>` : ''}
+      </div>`;
+    }).join('') + '</div>';
+  }
+
+  html += '<h2>产品</h2><input id="search" type="text" placeholder="搜索产品…" value="' + esc(search) + '" oninput="onSearch(this.value)" style="margin-bottom:10px"/>';
+  html += '<div id="plist">' + renderProducts() + '</div>';
+  const active = document.activeElement && document.activeElement.id === 'search';
+  $('main').innerHTML = html;
+  if (active) { const s = $('search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+}
+
+function renderProducts() {
+  const q = search.trim().toLowerCase();
+  const prods = (DATA.products || []).filter(p => !q || (p.name || '').toLowerCase().includes(q));
+  if (!(DATA.products || []).length) return '<div class="card"><div class="empty">目前没有分享给你的产品。</div></div>';
+  if (!prods.length) return '<div class="card"><div class="empty">找不到符合的产品。</div></div>';
+  return prods.map(p => {
+    const vs = (p.variants || []);
+    return `<div class="card"><div class="card-title">${esc(p.name)}</div>` + (vs.length ? vs.map(v => {
+      const cls = v.open <= 0 ? 'full' : v.open <= 1 ? 'low' : 'open';
+      const txt = v.open <= 0 ? '已满' : '剩 ' + v.open + ' 个';
+      const link = /^https?:\/\//i.test(v.link || '') ? `<a class="lnk" href="${esc(v.link)}" target="_blank" rel="noopener" title="开启商品页">🔗</a>` : '';
+      return `<div class="variant">
+        <div class="v-main"><div class="v-name">${esc(v.name || '—')}${v.platform ? `<span class="chip">${esc(v.platform)}</span>` : ''}${link}</div>
+        <div class="v-slots"><span class="${cls}">${txt}</span> <span class="muted">共 ${esc(v.total)} 个</span></div></div>
+        ${v.open > 0 ? `<button class="btn btn-primary btn-sm" data-p="${esc(p.id)}" data-v="${esc(v.id)}" onclick="openReserve(this.dataset.p,this.dataset.v)">预留</button>` : ''}
+      </div>`;
+    }).join('') : '<div class="empty">没有变体</div>') + '</div>';
+  }).join('');
+}
+
+function onSearch(v) { search = v; const el = $('plist'); if (el) el.innerHTML = renderProducts(); }
+
+function findVariant(pid, vid) {
+  const p = (DATA.products || []).find(x => x.id === pid);
+  const v = p && (p.variants || []).find(x => x.id === vid);
+  return {p, v};
+}
+
+function openReserve(pid, vid) {
+  const {p, v} = findVariant(pid, vid);
+  if (!p || !v) return;
+  reserveTarget = {pid, vid};
+  const max = Math.min(10, v.open);
+  $('rm-info').innerHTML = `<strong>${esc(p.name)}</strong><br>${esc(v.name || '')}${v.platform ? ' · ' + esc(v.platform) : ''}`;
+  $('rm-qty').max = max; $('rm-qty').value = 1;
+  $('rm-max').textContent = `（最多 ${max} 个）`;
+  $('rm-note').value = '';
+  $('err').textContent = '';
+  $('rm-submit').disabled = false;
+  $('reserve-modal').classList.remove('hidden');
+}
+function closeReserve() { $('reserve-modal').classList.add('hidden'); reserveTarget = null; }
+
+async function submitReserve() {
+  if (!reserveTarget || busy) return;
+  const qty = parseInt($('rm-qty').value, 10);
+  if (!qty || qty < 1) { $('err').textContent = '请输入要几个名额。'; return; }
+  busy = true; $('rm-submit').disabled = true; $('err').textContent = '';
+  try {
+    const out = await rpc('portal_reserve', {
+      p_token: TOKEN, p_product_id: reserveTarget.pid, p_variant_id: reserveTarget.vid,
+      p_qty: qty, p_note: $('rm-note').value.trim()
+    });
+    if (out && out.ok) {
+      closeReserve();
+      toast('已送出申请，等待 Ting 确认');
+      await loadData(false);
+    } else {
+      const e = out && out.error;
+      if (e === 'not_enough') $('err').textContent = `现在只剩 ${out.open} 个名额，请减少数量。`;
+      else if (e === 'full') $('err').textContent = '抱歉，这个刚刚被预留完了。';
+      else if (e === 'invalid_link') $('err').textContent = '这个链接已失效，请向 Ting 询问。';
+      else $('err').textContent = '这个产品已无法预留。';
+      await loadData(false);
+      const {v} = findVariant(reserveTarget.pid, reserveTarget.vid);
+      if (v && v.open > 0) { $('rm-qty').max = Math.min(10, v.open); $('rm-max').textContent = `（最多 ${Math.min(10, v.open)} 个）`; $('rm-submit').disabled = false; }
+      else if (e === 'full' || e === 'not_enough') { /* keep button disabled when nothing is left */ }
+      else $('rm-submit').disabled = false;
+    }
+  } catch (e) {
+    $('err').textContent = '送出失败，请检查网络后再试一次。';
+    $('rm-submit').disabled = false;
+  } finally { busy = false; }
+}
+
+async function cancelRequest(rid) {
+  if (busy || !confirm('要取消这个申请并把名额还回去吗？')) return;
+  busy = true;
+  try {
+    const out = await rpc('portal_cancel', {p_token: TOKEN, p_request_id: rid});
+    if (out && out.ok && out.cancelled > 0) toast('已取消申请');
+    else toast('Ting 已经处理过这个申请了。');
+    await loadData(false);
+  } catch (e) { toast('取消失败，请检查网络', true); }
+  finally { busy = false; }
+}
+
+loadData(false);
+setInterval(() => { if (!document.hidden && $('reserve-modal').classList.contains('hidden')) loadData(false); }, 30000);
+</script>
+</body>
+</html>
